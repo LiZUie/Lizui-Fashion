@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useWebHaptics } from '../hooks/useWebHaptics';
+import { DURATION_EXIT, EASE_EXIT, EASE_OUT, SPRING_HOVER } from '../lib/motion';
 import { LizuiLogo } from './LizuiLogo';
 
 export type AppView = 'rack' | 'detail' | 'archive' | 'about';
@@ -29,6 +32,7 @@ export function Header({
   onOpenDrawer,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { triggerHaptic } = useWebHaptics();
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -55,28 +59,40 @@ export function Header({
               <button
                 type="button"
                 className="header-link"
-                onClick={onGoHome}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onGoHome();
+                }}
               >
                 RACK
               </button>
               <button
                 type="button"
                 className={`header-link ${view === 'archive' ? 'is-active' : ''}`}
-                onClick={() => onNavigate('archive')}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onNavigate('archive');
+                }}
               >
                 ALL PIECES
               </button>
               <button
                 type="button"
                 className={`header-link ${view === 'about' ? 'is-active' : ''}`}
-                onClick={() => onNavigate('about')}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onNavigate('about');
+                }}
               >
                 ABOUT
               </button>
               <button
                 type="button"
                 className="header-link"
-                onClick={onOpenSearch}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onOpenSearch();
+                }}
               >
                 SEARCH
               </button>
@@ -87,6 +103,7 @@ export function Header({
                 type="button"
                 className="header-link"
                 onClick={() => {
+                  triggerHaptic('light');
                   if (isPreviewOpen) onClosePreview();
                   onNavigate('about');
                 }}
@@ -97,6 +114,7 @@ export function Header({
                 type="button"
                 className="header-link"
                 onClick={() => {
+                  triggerHaptic('light');
                   if (isPreviewOpen) onClosePreview();
                   onNavigate('archive');
                 }}
@@ -106,144 +124,198 @@ export function Header({
             </nav>
           )}
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
+            transition={SPRING_HOVER}
             className="header-mobile-trigger"
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-panel"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            onClick={() => {
+              triggerHaptic('light');
+              setMobileMenuOpen((prev) => !prev);
+            }}
           >
             {mobileMenuOpen ? 'CLOSE' : 'MENU'}
-          </button>
+          </motion.button>
         </div>
 
         {/* Center Brand Logo */}
         <div className="site-header__center">
-          <button
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.96 }}
+            transition={SPRING_HOVER}
             className="logo-button"
-            onClick={onGoHome}
+            onClick={() => {
+              triggerHaptic('light');
+              onGoHome();
+            }}
             aria-label="Lizui-Fashion home rack"
           >
             <LizuiLogo />
-          </button>
+          </motion.button>
         </div>
 
         {/* Right group */}
         <div className="site-header__right">
           {isPreviewOpen ? (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING_HOVER}
               className="header-link header-link--close"
-              onClick={onClosePreview}
+              onClick={() => {
+                triggerHaptic('light');
+                onClosePreview();
+              }}
               aria-label="Close garment preview"
             >
               <span>CLOSE</span>
               <span aria-hidden="true" className="close-x">
                 ×
               </span>
-            </button>
+            </motion.button>
           ) : (
             <>
               <button
                 type="button"
                 className="header-link header-link--desktop-only"
-                onClick={onOpenContact}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onOpenContact();
+                }}
               >
                 CONTACT
               </button>
               <button
                 type="button"
                 className="header-link header-link--desktop-only"
-                onClick={() => onOpenDrawer('wishlist')}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onOpenDrawer('wishlist');
+                }}
               >
                 WISHLIST ({wishlistCount})
               </button>
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.95 }}
+                transition={SPRING_HOVER}
                 className="header-bag-btn"
-                onClick={() => onOpenDrawer('bag')}
+                onClick={() => {
+                  triggerHaptic('medium');
+                  onOpenDrawer('bag');
+                }}
                 aria-label={`Open shopping bag with ${bagCount} items`}
               >
                 <span className="status-lime-dot" aria-hidden="true" />
                 <span className="header-bag-btn__label">BAG</span>
-                <span className="header-bag-btn__count">{bagCount}</span>
-              </button>
+                <motion.span
+                  key={bagCount}
+                  initial={{ scale: 1.28 }}
+                  animate={{ scale: 1 }}
+                  transition={SPRING_HOVER}
+                  className="header-bag-btn__count"
+                >
+                  {bagCount}
+                </motion.span>
+              </motion.button>
             </>
           )}
         </div>
       </div>
 
       {/* Mobile Nav Panel */}
-      {mobileMenuOpen && (
-        <nav
-          id="mobile-nav-panel"
-          className="mobile-nav-panel"
-          aria-label="Mobile navigation"
-        >
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onGoHome();
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.nav
+            id="mobile-nav-panel"
+            className="mobile-nav-panel"
+            aria-label="Mobile navigation"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.2, ease: EASE_OUT },
+            }}
+            exit={{
+              opacity: 0,
+              y: -6,
+              transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
             }}
           >
-            RACK SHOWCASE
-          </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onNavigate('archive');
-            }}
-          >
-            ALL PIECES (ARCHIVE)
-          </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onOpenSearch();
-            }}
-          >
-            SEARCH CATALOG
-          </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onNavigate('about');
-            }}
-          >
-            ABOUT LIZUI-FASHION
-          </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onOpenContact();
-            }}
-          >
-            CONTACT
-          </button>
-          <button
-            type="button"
-            className="mobile-nav-link"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onOpenDrawer('wishlist');
-            }}
-          >
-            WISHLIST ({wishlistCount})
-          </button>
-        </nav>
-      )}
+            <button
+              type="button"
+              className="mobile-nav-link"
+              onClick={() => {
+                triggerHaptic('light');
+                setMobileMenuOpen(false);
+                onGoHome();
+              }}
+            >
+              RACK SHOWCASE
+            </button>
+            <button
+              type="button"
+              className="mobile-nav-link"
+              onClick={() => {
+                triggerHaptic('light');
+                setMobileMenuOpen(false);
+                onNavigate('archive');
+              }}
+            >
+              ALL PIECES (ARCHIVE)
+            </button>
+            <button
+              type="button"
+              className="mobile-nav-link"
+              onClick={() => {
+                triggerHaptic('light');
+                setMobileMenuOpen(false);
+                onOpenSearch();
+              }}
+            >
+              SEARCH CATALOG
+            </button>
+            <button
+              type="button"
+              className="mobile-nav-link"
+              onClick={() => {
+                triggerHaptic('light');
+                setMobileMenuOpen(false);
+                onNavigate('about');
+              }}
+            >
+              ABOUT LIZUI-FASHION
+            </button>
+            <button
+              type="button"
+              className="mobile-nav-link"
+              onClick={() => {
+                triggerHaptic('light');
+                setMobileMenuOpen(false);
+                onOpenContact();
+              }}
+            >
+              CONTACT
+            </button>
+            <button
+              type="button"
+              className="mobile-nav-link"
+              onClick={() => {
+                triggerHaptic('light');
+                setMobileMenuOpen(false);
+                onOpenDrawer('wishlist');
+              }}
+            >
+              WISHLIST ({wishlistCount})
+            </button>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

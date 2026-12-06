@@ -1,5 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { motion } from 'motion/react';
 import type { FashionItem } from '../data/catalog';
+import { useWebHaptics } from '../hooks/useWebHaptics';
+import {
+  DURATION_ENTER,
+  DURATION_EXIT,
+  EASE_EXIT,
+  EASE_OUT,
+  SPRING_HOVER,
+  SPRING_PILL,
+  staggerDelay,
+} from '../lib/motion';
 
 export interface BagLineItem {
   key: string;
@@ -17,6 +28,7 @@ interface SearchModalProps {
 
 export function SearchModal({ items, onClose, onSelectItem }: SearchModalProps) {
   const [query, setQuery] = useState('');
+  const { triggerHaptic } = useWebHaptics();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -36,14 +48,43 @@ export function SearchModal({ items, onClose, onSelectItem }: SearchModalProps) 
   );
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Search catalog">
+    <motion.div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search catalog"
+      initial={{ opacity: 0 }}
+      animate={{
+        opacity: 1,
+        transition: { duration: 0.2, ease: EASE_OUT },
+      }}
+      exit={{
+        opacity: 0,
+        transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+      }}
+    >
       <button
         type="button"
         className="modal-backdrop-hit"
         onClick={onClose}
         aria-label="Close search dialog"
       />
-      <div className="modal-panel modal-panel--search">
+      <motion.div
+        className="modal-panel modal-panel--search"
+        initial={{ opacity: 0, y: 12, scale: 0.96 }}
+        animate={{
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: { duration: DURATION_ENTER, ease: EASE_OUT },
+        }}
+        exit={{
+          opacity: 0,
+          y: 8,
+          scale: 0.97,
+          transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+        }}
+      >
         <div className="modal-header">
           <h2 className="modal-title">SEARCH ARCHIVE</h2>
           <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close search">
@@ -60,25 +101,49 @@ export function SearchModal({ items, onClose, onSelectItem }: SearchModalProps) 
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Type e.g. jacket, cargo, sneaker, bag, socks..."
+          placeholder="Type e.g. hoodie, fleece, cap, cargo, sneaker..."
           className="modal-input"
         />
 
         {matches.length === 0 ? (
           <div className="modal-empty" role="status">
             <p>No archive pieces found for "{query}".</p>
-            <button type="button" className="pill-cta" onClick={() => setQuery('')}>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              transition={SPRING_HOVER}
+              className="pill-cta"
+              onClick={() => {
+                triggerHaptic('light');
+                setQuery('');
+              }}
+            >
               SHOW ALL
-            </button>
+            </motion.button>
           </div>
         ) : (
           <ul className="search-results-list">
-            {matches.map((item) => (
-              <li key={item.id}>
-                <button
+            {matches.map((item, idx) => (
+              <motion.li
+                key={item.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: {
+                    duration: 0.2,
+                    ease: EASE_OUT,
+                    delay: staggerDelay(idx),
+                  },
+                }}
+              >
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.985 }}
+                  transition={SPRING_HOVER}
                   className="search-result-row"
                   onClick={() => {
+                    triggerHaptic('medium');
                     onSelectItem(item);
                     onClose();
                   }}
@@ -95,26 +160,28 @@ export function SearchModal({ items, onClose, onSelectItem }: SearchModalProps) 
                     <span className="search-result-name">{item.name}</span>
                   </span>
                   <span className="search-result-price">${item.price}</span>
-                </button>
-              </li>
+                </motion.button>
+              </motion.li>
             ))}
           </ul>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
 interface ContactModalProps {
   onClose: () => void;
+  onNotify?: (message: string, tone?: 'default' | 'error') => void;
 }
 
-export function ContactModal({ onClose }: ContactModalProps) {
+export function ContactModal({ onClose, onNotify }: ContactModalProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const { triggerHaptic } = useWebHaptics();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -127,26 +194,59 @@ export function ContactModal({ onClose }: ContactModalProps) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.includes('@') || message.trim().length < 5) {
+      triggerHaptic('error');
       setStatus('error');
       setErrorMsg('Please enter your name, a valid email address, and a short message.');
+      onNotify?.('Check required contact fields', 'error');
       return;
     }
     setStatus('submitting');
     setErrorMsg('');
     window.setTimeout(() => {
+      triggerHaptic('success');
       setStatus('sent');
-    }, 350);
+      onNotify?.('Studio inquiry logged');
+    }, 260);
   };
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Contact Lizui-Fashion">
+    <motion.div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Contact Lizui-Fashion"
+      initial={{ opacity: 0 }}
+      animate={{
+        opacity: 1,
+        transition: { duration: 0.2, ease: EASE_OUT },
+      }}
+      exit={{
+        opacity: 0,
+        transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+      }}
+    >
       <button
         type="button"
         className="modal-backdrop-hit"
         onClick={onClose}
         aria-label="Close contact dialog"
       />
-      <div className="modal-panel">
+      <motion.div
+        className="modal-panel"
+        initial={{ opacity: 0, y: 12, scale: 0.96 }}
+        animate={{
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: { duration: DURATION_ENTER, ease: EASE_OUT },
+        }}
+        exit={{
+          opacity: 0,
+          y: 8,
+          scale: 0.97,
+          transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+        }}
+      >
         <div className="modal-header">
           <h2 className="modal-title">STUDIO CONTACT</h2>
           <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close contact">
@@ -160,9 +260,15 @@ export function ContactModal({ onClose }: ContactModalProps) {
             <p className="contact-sent__copy">
               Thank you, {name}. In a production storefront this form dispatches directly to the Lizui-Fashion studio desk.
             </p>
-            <button type="button" className="pill-cta pill-cta--primary" onClick={onClose}>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              transition={SPRING_HOVER}
+              className="pill-cta pill-cta--primary"
+              onClick={onClose}
+            >
               DONE
-            </button>
+            </motion.button>
           </div>
         ) : (
           <form className="contact-form" onSubmit={handleSubmit} noValidate>
@@ -217,17 +323,19 @@ export function ContactModal({ onClose }: ContactModalProps) {
               </p>
             )}
 
-            <button
+            <motion.button
               type="submit"
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING_HOVER}
               className="detail-btn-solid"
               disabled={status === 'submitting'}
             >
               {status === 'submitting' ? 'SENDING...' : 'SEND INQUIRY'}
-            </button>
+            </motion.button>
           </form>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -242,6 +350,7 @@ interface BagWishlistDrawerProps {
   onClearBag: () => void;
   onSelectItem: (item: FashionItem) => void;
   onToggleWishlist: (itemId: string) => void;
+  onNotify?: (message: string, tone?: 'default' | 'error') => void;
 }
 
 export function BagWishlistDrawer({
@@ -255,8 +364,10 @@ export function BagWishlistDrawer({
   onClearBag,
   onSelectItem,
   onToggleWishlist,
+  onNotify,
 }: BagWishlistDrawerProps) {
   const [checkedOut, setCheckedOut] = useState(false);
+  const { triggerHaptic } = useWebHaptics();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -269,14 +380,39 @@ export function BagWishlistDrawer({
   const subtotal = bag.reduce((sum, line) => sum + line.item.price * line.qty, 0);
 
   return (
-    <div className="drawer-overlay" role="dialog" aria-modal="true" aria-label="Bag and wishlist">
+    <motion.div
+      className="drawer-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Bag and wishlist"
+      initial={{ opacity: 0 }}
+      animate={{
+        opacity: 1,
+        transition: { duration: 0.2, ease: EASE_OUT },
+      }}
+      exit={{
+        opacity: 0,
+        transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+      }}
+    >
       <button
         type="button"
         className="modal-backdrop-hit"
         onClick={onClose}
         aria-label="Close drawer"
       />
-      <aside className="drawer-panel">
+      <motion.aside
+        className="drawer-panel"
+        initial={{ x: '100%' }}
+        animate={{
+          x: 0,
+          transition: { duration: 0.25, ease: EASE_OUT },
+        }}
+        exit={{
+          x: '100%',
+          transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+        }}
+      >
         <div className="drawer-top">
           <div className="drawer-tabs" role="tablist">
             <button
@@ -285,20 +421,38 @@ export function BagWishlistDrawer({
               aria-selected={tab === 'bag'}
               className={`drawer-tab ${tab === 'bag' ? 'is-active' : ''}`}
               onClick={() => {
+                triggerHaptic('light');
                 setCheckedOut(false);
                 onSwitchTab('bag');
               }}
             >
-              BAG ({bag.reduce((s, l) => s + l.qty, 0)})
+              <span>BAG ({bag.reduce((s, l) => s + l.qty, 0)})</span>
+              {tab === 'bag' && (
+                <motion.span
+                  layoutId="drawer-tab-underline"
+                  className="drawer-tab__underline"
+                  transition={SPRING_PILL}
+                />
+              )}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={tab === 'wishlist'}
               className={`drawer-tab ${tab === 'wishlist' ? 'is-active' : ''}`}
-              onClick={() => onSwitchTab('wishlist')}
+              onClick={() => {
+                triggerHaptic('light');
+                onSwitchTab('wishlist');
+              }}
             >
-              WISHLIST ({wishlist.length})
+              <span>WISHLIST ({wishlist.length})</span>
+              {tab === 'wishlist' && (
+                <motion.span
+                  layoutId="drawer-tab-underline"
+                  className="drawer-tab__underline"
+                  transition={SPRING_PILL}
+                />
+              )}
             </button>
           </div>
           <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close drawer">
@@ -314,8 +468,10 @@ export function BagWishlistDrawer({
                 <p className="drawer-empty__copy">
                   This is a Lizui-Fashion portfolio showcase. No real order or payment was processed.
                 </p>
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_HOVER}
                   className="pill-cta pill-cta--primary"
                   onClick={() => {
                     setCheckedOut(false);
@@ -323,23 +479,36 @@ export function BagWishlistDrawer({
                   }}
                 >
                   BACK TO LOOKBOOK
-                </button>
+                </motion.button>
               </div>
             ) : bag.length === 0 ? (
               <div className="drawer-empty" role="status">
                 <p className="drawer-empty__title">YOUR BAG IS EMPTY</p>
                 <p className="drawer-empty__copy">
-                  Select any garment, pant, sneaker, bag, or sock from the rack to inspect sizing and add it here.
+                  Select any piece from the rack to inspect sizing and add it here.
                 </p>
               </div>
             ) : (
               <ul className="drawer-list">
-                {bag.map((line) => {
+                {bag.map((line, idx) => {
                   const cw =
                     line.item.colorways.find((c) => c.id === line.colorwayId) ??
                     line.item.colorways[0];
                   return (
-                    <li key={line.key} className="drawer-line">
+                    <motion.li
+                      key={line.key}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{
+                        opacity: 1,
+                        y: 0,
+                        transition: {
+                          duration: 0.2,
+                          ease: EASE_OUT,
+                          delay: staggerDelay(idx),
+                        },
+                      }}
+                      className="drawer-line"
+                    >
                       <img
                         src={cw.frontImage}
                         alt={line.item.name}
@@ -354,33 +523,46 @@ export function BagWishlistDrawer({
                         </p>
                         <p className="drawer-line__price">${line.item.price * line.qty}</p>
                         <div className="drawer-line__qty">
-                          <button
+                          <motion.button
                             type="button"
+                            whileTap={{ scale: 0.9 }}
+                            transition={SPRING_HOVER}
                             className="qty-btn"
                             aria-label={`Decrease quantity of ${line.item.shortName}`}
-                            onClick={() => onUpdateQty(line.key, -1)}
+                            onClick={() => {
+                              triggerHaptic('light');
+                              onUpdateQty(line.key, -1);
+                            }}
                           >
                             -
-                          </button>
+                          </motion.button>
                           <span>{line.qty}</span>
-                          <button
+                          <motion.button
                             type="button"
+                            whileTap={{ scale: 0.9 }}
+                            transition={SPRING_HOVER}
                             className="qty-btn"
                             aria-label={`Increase quantity of ${line.item.shortName}`}
-                            onClick={() => onUpdateQty(line.key, 1)}
+                            onClick={() => {
+                              triggerHaptic('light');
+                              onUpdateQty(line.key, 1);
+                            }}
                           >
                             +
-                          </button>
+                          </motion.button>
                           <button
                             type="button"
                             className="qty-remove"
-                            onClick={() => onRemoveBagItem(line.key)}
+                            onClick={() => {
+                              triggerHaptic('light');
+                              onRemoveBagItem(line.key);
+                            }}
                           >
                             REMOVE
                           </button>
                         </div>
                       </div>
-                    </li>
+                    </motion.li>
                   );
                 })}
               </ul>
@@ -394,8 +576,21 @@ export function BagWishlistDrawer({
             </div>
           ) : (
             <ul className="drawer-list">
-              {wishlist.map((item) => (
-                <li key={item.id} className="drawer-line">
+              {wishlist.map((item, idx) => (
+                <motion.li
+                  key={item.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: {
+                      duration: 0.2,
+                      ease: EASE_OUT,
+                      delay: staggerDelay(idx),
+                    },
+                  }}
+                  className="drawer-line"
+                >
                   <img
                     src={item.colorways[0].frontImage}
                     alt={item.name}
@@ -412,6 +607,7 @@ export function BagWishlistDrawer({
                         type="button"
                         className="qty-remove"
                         onClick={() => {
+                          triggerHaptic('medium');
                           onSelectItem(item);
                           onClose();
                         }}
@@ -421,13 +617,16 @@ export function BagWishlistDrawer({
                       <button
                         type="button"
                         className="qty-remove"
-                        onClick={() => onToggleWishlist(item.id)}
+                        onClick={() => {
+                          triggerHaptic('light');
+                          onToggleWishlist(item.id);
+                        }}
                       >
                         REMOVE
                       </button>
                     </div>
                   </div>
-                </li>
+                </motion.li>
               ))}
             </ul>
           )}
@@ -439,19 +638,23 @@ export function BagWishlistDrawer({
               <span>CONCEPT SUBTOTAL</span>
               <strong>${subtotal} USD</strong>
             </div>
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING_HOVER}
               className="detail-btn-solid"
               onClick={() => {
+                triggerHaptic('success');
                 onClearBag();
                 setCheckedOut(true);
+                onNotify?.('Concept reservation completed');
               }}
             >
               RESERVE ARCHIVE PIECES
-            </button>
+            </motion.button>
           </div>
         )}
-      </aside>
-    </div>
+      </motion.aside>
+    </motion.div>
   );
 }

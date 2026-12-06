@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { FashionItem } from '../data/catalog';
+import { useWebHaptics } from '../hooks/useWebHaptics';
+import {
+  DURATION_ENTER,
+  DURATION_EXIT,
+  EASE_EXIT,
+  EASE_OUT,
+  SPRING_HOVER,
+  SPRING_PILL,
+} from '../lib/motion';
 
 interface GarmentPreviewModalProps {
   items: FashionItem[];
@@ -27,6 +37,7 @@ export function GarmentPreviewModal({
 }: GarmentPreviewModalProps) {
   const [angle, setAngle] = useState<'front' | 'back'>('front');
   const [colorwayIdx, setColorwayIdx] = useState(0);
+  const { triggerHaptic } = useWebHaptics();
 
   useEffect(() => {
     setAngle('front');
@@ -36,11 +47,13 @@ export function GarmentPreviewModal({
   const currentIdx = items.findIndex((x) => x.id === item.id);
   const goPrev = () => {
     if (items.length <= 1) return;
+    triggerHaptic('light');
     const prev = items[(currentIdx - 1 + items.length) % items.length];
     onSelectItem(prev);
   };
   const goNext = () => {
     if (items.length <= 1) return;
+    triggerHaptic('light');
     const next = items[(currentIdx + 1) % items.length];
     onSelectItem(next);
   };
@@ -65,11 +78,20 @@ export function GarmentPreviewModal({
   const secondToggleLabel = hasRealBack ? 'BACK' : 'DETAIL';
 
   return (
-    <div
+    <motion.div
       className="preview-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={`${item.name} preview`}
+      initial={{ opacity: 0 }}
+      animate={{
+        opacity: 1,
+        transition: { duration: DURATION_ENTER, ease: EASE_OUT },
+      }}
+      exit={{
+        opacity: 0,
+        transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+      }}
     >
       <button
         type="button"
@@ -80,34 +102,66 @@ export function GarmentPreviewModal({
 
       {/* Left / Right Circular Navigation Arrows */}
       {items.length > 1 && (
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.92 }}
+          transition={SPRING_HOVER}
           className="circle-arrow-btn preview-nav preview-nav--prev"
           onClick={goPrev}
           aria-label="Previous item"
         >
           ‹
-        </button>
+        </motion.button>
       )}
 
-      <div className="preview-stage">
+      <motion.div
+        className="preview-stage"
+        initial={{ opacity: 0, scale: 0.94, y: 8 }}
+        animate={{
+          opacity: 1,
+          scale: 1,
+          y: 0,
+          transition: { duration: DURATION_ENTER, ease: EASE_OUT },
+        }}
+        exit={{
+          opacity: 0,
+          scale: 0.96,
+          y: 6,
+          transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+        }}
+      >
         <div className="preview-visual-row">
           <div
             className={`preview-garment-frame ${
               angle === 'back' && !hasRealBack ? 'is-detail-zoom' : ''
             }`}
           >
-            <img
-              key={`${item.id}-${colorway.id}-${angle}`}
-              src={displaySrc}
-              alt={`${item.name} ${colorway.name} ${angle} view`}
-              width={821}
-              height={1100}
-              className="preview-garment-img"
-              style={
-                colorway.filterCss ? { filter: colorway.filterCss } : undefined
-              }
-            />
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={`${item.id}-${colorway.id}-${angle}`}
+                src={displaySrc}
+                alt={`${item.name} ${colorway.name} ${angle} view`}
+                width={821}
+                height={1100}
+                initial={{ opacity: 0, scale: 0.96, rotateY: angle === 'back' ? -14 : 14 }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  rotateY: 0,
+                  transition: { duration: 0.22, ease: EASE_OUT },
+                }}
+                exit={{
+                  opacity: 0,
+                  scale: 0.97,
+                  transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+                }}
+                className="preview-garment-img"
+                style={
+                  colorway.filterCss ? { filter: colorway.filterCss } : undefined
+                }
+              />
+            </AnimatePresence>
           </div>
 
           {/* Hangtag Colorway Swatches */}
@@ -116,11 +170,17 @@ export function GarmentPreviewModal({
               {item.colorways.map((cw, idx) => {
                 const isSelected = idx === colorwayIdx;
                 return (
-                  <button
+                  <motion.button
                     key={cw.id}
                     type="button"
+                    whileHover={{ y: 4, rotate: -2 }}
+                    whileTap={{ scale: 0.93 }}
+                    transition={SPRING_HOVER}
                     className={`hangtag-btn ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => setColorwayIdx(idx)}
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setColorwayIdx(idx);
+                    }}
                     aria-pressed={isSelected}
                     aria-label={`Select colorway ${cw.name}`}
                     style={{ ['--tag-color' as string]: cw.swatchHex }}
@@ -135,7 +195,7 @@ export function GarmentPreviewModal({
                         {cw.name}
                       </span>
                     </span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -153,40 +213,69 @@ export function GarmentPreviewModal({
               type="button"
               className={`angle-toggle__btn ${angle === 'front' ? 'is-active' : ''}`}
               aria-pressed={angle === 'front'}
-              onClick={() => setAngle('front')}
+              onClick={() => {
+                triggerHaptic('light');
+                setAngle('front');
+              }}
             >
-              FRONT
+              {angle === 'front' && (
+                <motion.span
+                  layoutId="preview-angle-pill"
+                  className="angle-toggle__pill"
+                  transition={SPRING_PILL}
+                />
+              )}
+              <span className="angle-toggle__label">FRONT</span>
             </button>
             <button
               type="button"
               className={`angle-toggle__btn ${angle === 'back' ? 'is-active' : ''}`}
               aria-pressed={angle === 'back'}
-              onClick={() => setAngle('back')}
+              onClick={() => {
+                triggerHaptic('light');
+                setAngle('back');
+              }}
             >
-              {secondToggleLabel}
+              {angle === 'back' && (
+                <motion.span
+                  layoutId="preview-angle-pill"
+                  className="angle-toggle__pill"
+                  transition={SPRING_PILL}
+                />
+              )}
+              <span className="angle-toggle__label">{secondToggleLabel}</span>
             </button>
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.96 }}
+            transition={SPRING_HOVER}
             className="pill-cta pill-cta--primary"
-            onClick={() => onOpenDetail(item, colorway.id)}
+            onClick={() => {
+              triggerHaptic('medium');
+              onOpenDetail(item, colorway.id);
+            }}
           >
             SEE AVAILABILITY
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
 
       {items.length > 1 && (
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.92 }}
+          transition={SPRING_HOVER}
           className="circle-arrow-btn preview-nav preview-nav--next"
           onClick={goNext}
           aria-label="Next item"
         >
           ›
-        </button>
+        </motion.button>
       )}
-    </div>
+    </motion.div>
   );
 }

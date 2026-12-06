@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import { AboutView, ArchiveGridView } from './components/ArchiveAndAbout';
 import { ClothingRack } from './components/ClothingRack';
 import { FooterTicker } from './components/FooterTicker';
@@ -11,6 +12,7 @@ import {
   type BagLineItem,
 } from './components/Overlays';
 import { ProductDetailView } from './components/ProductDetailView';
+import { ToastHost, type ToastItem } from './components/ToastHost';
 import { CATALOG, type CategoryId, type FashionItem } from './data/catalog';
 
 const BAG_STORAGE_KEY = 'lizui_fashion_bag_v1';
@@ -27,6 +29,16 @@ export function App() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'bag' | 'wishlist' | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastIdRef = useRef(0);
+
+  const showToast = useCallback((message: string, tone: 'default' | 'error' = 'default') => {
+    const id = ++toastIdRef.current;
+    setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 2400);
+  }, []);
 
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
     try {
@@ -108,9 +120,18 @@ export function App() {
   };
 
   const toggleWishlist = (itemId: string) => {
+    const target = CATALOG.find((c) => c.id === itemId);
+    const removing = wishlistIds.includes(itemId);
     setWishlistIds((prev) =>
       prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]
     );
+    if (target) {
+      showToast(
+        removing
+          ? `Removed ${target.shortName} from Wishlist`
+          : `Saved ${target.shortName} to Wishlist`
+      );
+    }
   };
 
   const addToBag = (item: FashionItem, colorwayId: string, size: string) => {
@@ -122,6 +143,7 @@ export function App() {
       }
       return [...prev, { key, item, colorwayId, size, qty: 1 }];
     });
+    showToast(`Added ${item.shortName} (${size}) to Bag`);
   };
 
   const updateBagQty = (key: string, delta: number) => {
@@ -134,6 +156,7 @@ export function App() {
 
   const removeBagItem = (key: string) => {
     setBag((prev) => prev.filter((line) => line.key !== key));
+    showToast('Removed piece from Bag');
   };
 
   const wishlistItems = useMemo(
@@ -152,109 +175,128 @@ export function App() {
   );
 
   return (
-    <div className="app-shell">
-      <Header
-        view={view}
-        isPreviewOpen={Boolean(previewItem)}
-        bagCount={bagCount}
-        wishlistCount={wishlistItems.length}
-        onGoHome={() => {
-          setPreviewItem(null);
-          setView('rack');
-        }}
-        onNavigate={(nextView) => {
-          setPreviewItem(null);
-          setView(nextView);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onClosePreview={() => setPreviewItem(null)}
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenContact={() => setIsContactOpen(true)}
-        onOpenDrawer={(tab) => setDrawerTab(tab)}
-      />
-
-      <main className="app-main">
-        {view === 'rack' && (
-          <ClothingRack
-            items={rackItems}
-            activeCategory={activeCategory}
-            activeIndex={activeRackIndex}
-            isBlurred={Boolean(previewItem)}
-            onSelectCategory={handleSelectCategory}
-            onHoverIndex={setActiveRackIndex}
-            onOpenPreview={(item) => setPreviewItem(item)}
-            onOpenDetail={(item) => openDetail(item)}
-          />
-        )}
-
-        {view === 'detail' && (
-          <ProductDetailView
-            item={detailItem}
-            initialColorwayId={detailColorwayId}
-            isWishlisted={wishlistIds.includes(detailItem.id)}
-            onBackToRack={() => setView('rack')}
-            onToggleWishlist={toggleWishlist}
-            onAddToBag={addToBag}
-            onSelectRelated={(item) => openDetail(item)}
-            relatedItems={relatedItems}
-          />
-        )}
-
-        {view === 'archive' && (
-          <ArchiveGridView
-            items={CATALOG}
-            onSelectItem={(item) => openDetail(item)}
-            onBackToRack={() => setView('rack')}
-          />
-        )}
-
-        {view === 'about' && (
-          <AboutView
-            onBackToRack={() => setView('rack')}
-            onOpenArchive={() => setView('archive')}
-          />
-        )}
-      </main>
-
-      <FooterTicker />
-
-      {previewItem && view === 'rack' && (
-        <GarmentPreviewModal
-          items={rackItems.length > 0 ? rackItems : CATALOG}
-          item={previewItem}
-          onClose={() => setPreviewItem(null)}
-          onSelectItem={(next) => setPreviewItem(next)}
-          onOpenDetail={(item, colorwayId) => openDetail(item, colorwayId)}
+    <MotionConfig reducedMotion="user">
+      <div className="app-shell">
+        <Header
+          view={view}
+          isPreviewOpen={Boolean(previewItem)}
+          bagCount={bagCount}
+          wishlistCount={wishlistItems.length}
+          onGoHome={() => {
+            setPreviewItem(null);
+            setView('rack');
+          }}
+          onNavigate={(nextView) => {
+            setPreviewItem(null);
+            setView(nextView);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onClosePreview={() => setPreviewItem(null)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenContact={() => setIsContactOpen(true)}
+          onOpenDrawer={(tab) => setDrawerTab(tab)}
         />
-      )}
 
-      {isSearchOpen && (
-        <SearchModal
-          items={CATALOG}
-          onClose={() => setIsSearchOpen(false)}
-          onSelectItem={(item) => openDetail(item)}
-        />
-      )}
+        <main className="app-main">
+          {view === 'rack' && (
+            <ClothingRack
+              items={rackItems}
+              activeCategory={activeCategory}
+              activeIndex={activeRackIndex}
+              isBlurred={Boolean(previewItem)}
+              onSelectCategory={handleSelectCategory}
+              onHoverIndex={setActiveRackIndex}
+              onOpenPreview={(item) => setPreviewItem(item)}
+              onOpenDetail={(item) => openDetail(item)}
+            />
+          )}
 
-      {isContactOpen && (
-        <ContactModal onClose={() => setIsContactOpen(false)} />
-      )}
+          {view === 'detail' && (
+            <ProductDetailView
+              item={detailItem}
+              initialColorwayId={detailColorwayId}
+              isWishlisted={wishlistIds.includes(detailItem.id)}
+              onBackToRack={() => setView('rack')}
+              onToggleWishlist={toggleWishlist}
+              onAddToBag={addToBag}
+              onSelectRelated={(item) => openDetail(item)}
+              relatedItems={relatedItems}
+            />
+          )}
 
-      {drawerTab && (
-        <BagWishlistDrawer
-          tab={drawerTab}
-          bag={bag}
-          wishlist={wishlistItems}
-          onSwitchTab={setDrawerTab}
-          onClose={() => setDrawerTab(null)}
-          onUpdateQty={updateBagQty}
-          onRemoveBagItem={removeBagItem}
-          onClearBag={() => setBag([])}
-          onSelectItem={(item) => openDetail(item)}
-          onToggleWishlist={toggleWishlist}
-        />
-      )}
-    </div>
+          {view === 'archive' && (
+            <ArchiveGridView
+              items={CATALOG}
+              onSelectItem={(item) => openDetail(item)}
+              onBackToRack={() => setView('rack')}
+            />
+          )}
+
+          {view === 'about' && (
+            <AboutView
+              onBackToRack={() => setView('rack')}
+              onOpenArchive={() => setView('archive')}
+            />
+          )}
+        </main>
+
+        <FooterTicker />
+        <ToastHost toasts={toasts} />
+
+        <AnimatePresence>
+          {previewItem && view === 'rack' && (
+            <GarmentPreviewModal
+              key="garment-preview"
+              items={rackItems.length > 0 ? rackItems : CATALOG}
+              item={previewItem}
+              onClose={() => setPreviewItem(null)}
+              onSelectItem={(next) => setPreviewItem(next)}
+              onOpenDetail={(item, colorwayId) => openDetail(item, colorwayId)}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {isSearchOpen && (
+            <SearchModal
+              key="search-modal"
+              items={CATALOG}
+              onClose={() => setIsSearchOpen(false)}
+              onSelectItem={(item) => openDetail(item)}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {isContactOpen && (
+            <ContactModal
+              key="contact-modal"
+              onClose={() => setIsContactOpen(false)}
+              onNotify={showToast}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {drawerTab && (
+            <BagWishlistDrawer
+              key="bag-drawer"
+              tab={drawerTab}
+              bag={bag}
+              wishlist={wishlistItems}
+              onSwitchTab={setDrawerTab}
+              onClose={() => setDrawerTab(null)}
+              onUpdateQty={updateBagQty}
+              onRemoveBagItem={removeBagItem}
+              onClearBag={() => setBag([])}
+              onSelectItem={(item) => openDetail(item)}
+              onToggleWishlist={toggleWishlist}
+              onNotify={showToast}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }
 

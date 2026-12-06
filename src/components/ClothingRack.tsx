@@ -1,5 +1,16 @@
 import { useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CATEGORIES, type CategoryId, type FashionItem } from '../data/catalog';
+import { useWebHaptics } from '../hooks/useWebHaptics';
+import {
+  DURATION_ENTER,
+  DURATION_EXIT,
+  EASE_EXIT,
+  EASE_OUT,
+  SPRING_HOVER,
+  SPRING_PILL,
+  staggerDelay,
+} from '../lib/motion';
 
 interface ClothingRackProps {
   items: FashionItem[];
@@ -23,6 +34,7 @@ export function ClothingRack({
   onOpenDetail,
 }: ClothingRackProps) {
   const railTrackRef = useRef<HTMLDivElement>(null);
+  const { triggerHaptic } = useWebHaptics();
   const safeIndex = items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
   const activeItem = items[safeIndex] ?? null;
 
@@ -37,6 +49,7 @@ export function ClothingRack({
 
   const stepIndex = (delta: number) => {
     if (items.length === 0) return;
+    triggerHaptic('light');
     const next = (safeIndex + delta + items.length) % items.length;
     onHoverIndex(next);
   };
@@ -50,21 +63,33 @@ export function ClothingRack({
         Lizui-Fashion Interactive Streetwear Rack Collection
       </h1>
 
-      {/* Category Filter Strip */}
+      {/* Category Filter Strip with spring-animated active pill */}
       <div className="rack-filters" role="tablist" aria-label="Filter collection by category">
         {CATEGORIES.map((cat) => {
           const isSelected = activeCategory === cat.id;
           return (
-            <button
+            <motion.button
               key={cat.id}
               type="button"
               role="tab"
               aria-selected={isSelected}
+              whileTap={{ scale: 0.96 }}
+              transition={SPRING_HOVER}
               className={`rack-filter-pill ${isSelected ? 'is-active' : ''}`}
-              onClick={() => onSelectCategory(cat.id)}
+              onClick={() => {
+                triggerHaptic('light');
+                onSelectCategory(cat.id);
+              }}
             >
-              {cat.label}
-            </button>
+              {isSelected && (
+                <motion.span
+                  layoutId="rack-category-pill"
+                  className="rack-filter-pill__bg"
+                  transition={SPRING_PILL}
+                />
+              )}
+              <span className="rack-filter-pill__label">{cat.label}</span>
+            </motion.button>
           );
         })}
       </div>
@@ -72,13 +97,19 @@ export function ClothingRack({
       {items.length === 0 ? (
         <div className="rack-empty-state" role="status">
           <p className="rack-empty-state__title">No pieces found in this category.</p>
-          <button
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.96 }}
+            transition={SPRING_HOVER}
             className="pill-cta"
-            onClick={() => onSelectCategory('all')}
+            onClick={() => {
+              triggerHaptic('medium');
+              onSelectCategory('all');
+            }}
           >
             RESET FILTER
-          </button>
+          </motion.button>
         </div>
       ) : (
         <>
@@ -108,14 +139,25 @@ export function ClothingRack({
                 const isActive = idx === safeIndex;
                 const primaryColor = item.colorways[0];
                 return (
-                  <button
+                  <motion.button
                     key={item.id}
                     type="button"
                     data-rack-idx={idx}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{
+                      opacity: { duration: DURATION_ENTER, ease: EASE_OUT, delay: staggerDelay(idx) },
+                      y: { duration: DURATION_ENTER, ease: EASE_OUT, delay: staggerDelay(idx) },
+                      scale: SPRING_HOVER,
+                    }}
                     className={`rack-item-btn ${isActive ? 'is-active' : ''}`}
                     onMouseEnter={() => onHoverIndex(idx)}
                     onFocus={() => onHoverIndex(idx)}
-                    onClick={() => onOpenPreview(item)}
+                    onClick={() => {
+                      triggerHaptic('medium');
+                      onOpenPreview(item);
+                    }}
                     aria-label={`Inspect ${item.name} (${item.categoryLabel})`}
                     style={{
                       ['--item-scale' as string]: item.rackScale,
@@ -170,61 +212,96 @@ export function ClothingRack({
                         }
                       />
                     </span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
 
-            {/* Step Controls (mobile + scrollable desktop rack) */}
+            {/* Step Controls */}
             <div className={`rack-mobile-nav ${items.length > 9 ? 'is-desktop-visible' : ''}`}>
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
+                transition={SPRING_HOVER}
                 className="circle-arrow-btn"
                 onClick={() => stepIndex(-1)}
                 aria-label="Previous piece on rack"
               >
                 ‹
-              </button>
+              </motion.button>
               <span className="rack-mobile-counter" aria-live="polite">
                 {safeIndex + 1} / {items.length}
               </span>
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
+                transition={SPRING_HOVER}
                 className="circle-arrow-btn"
                 onClick={() => stepIndex(1)}
                 aria-label="Next piece on rack"
               >
                 ›
-              </button>
+              </motion.button>
             </div>
           </div>
 
           {/* Active Garment Caption & Availability CTA */}
           {activeItem && (
             <div className="rack-caption">
-              <div className="rack-caption__meta">
-                <span className="rack-caption__cat">{activeItem.categoryLabel}</span>
-                <span className="rack-caption__sep" aria-hidden="true">
-                  /
-                </span>
-                <span className="rack-caption__price">${activeItem.price}</span>
-              </div>
-              <p className="rack-caption__title">{activeItem.name}</p>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeItem.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.18, ease: EASE_OUT },
+                  }}
+                  exit={{
+                    opacity: 0,
+                    y: -4,
+                    transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+                  }}
+                  className="rack-caption__swap"
+                >
+                  <div className="rack-caption__meta">
+                    <span className="rack-caption__cat">{activeItem.categoryLabel}</span>
+                    <span className="rack-caption__sep" aria-hidden="true">
+                      /
+                    </span>
+                    <span className="rack-caption__price">${activeItem.price}</span>
+                  </div>
+                  <p className="rack-caption__title">{activeItem.name}</p>
+                </motion.div>
+              </AnimatePresence>
               <div className="rack-caption__actions">
-                <button
+                <motion.button
                   type="button"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_HOVER}
                   className="pill-cta"
-                  onClick={() => onOpenDetail(activeItem)}
+                  onClick={() => {
+                    triggerHaptic('medium');
+                    onOpenDetail(activeItem);
+                  }}
                 >
                   SEE AVAILABILITY
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_HOVER}
                   className="rack-inspect-link"
-                  onClick={() => onOpenPreview(activeItem)}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onOpenPreview(activeItem);
+                  }}
                 >
                   QUICK INSPECT
-                </button>
+                </motion.button>
               </div>
             </div>
           )}
