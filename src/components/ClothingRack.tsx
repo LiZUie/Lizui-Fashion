@@ -30,10 +30,10 @@ export function ClothingRack({
     const track = railTrackRef.current;
     if (!track) return;
     const activeEl = track.querySelector<HTMLElement>(`[data-rack-idx="${safeIndex}"]`);
-    if (activeEl && window.innerWidth < 768) {
+    if (activeEl && (window.innerWidth < 768 || items.length > 8)) {
       activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
-  }, [safeIndex]);
+  }, [safeIndex, items.length]);
 
   const stepIndex = (delta: number) => {
     if (items.length === 0) return;
@@ -93,7 +93,7 @@ export function ClothingRack({
             {/* Hanging Garments Row */}
             <div
               ref={railTrackRef}
-              className="rack-items-track"
+              className={`rack-items-track ${items.length > 9 ? 'is-scrollable' : ''}`}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowRight') {
                   e.preventDefault();
@@ -123,6 +123,39 @@ export function ClothingRack({
                     }}
                   >
                     <span className="rack-item-img-wrap">
+                      {item.needsRailHook && (
+                        <svg
+                          className="rack-clip-hook"
+                          viewBox="0 0 60 64"
+                          width="36"
+                          height="38"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M30 4 C35 4 38 8 36 12 C34 16 30 17 30 22 L30 34"
+                            fill="none"
+                            stroke="#6F747A"
+                            strokeWidth="3.2"
+                            strokeLinecap="round"
+                          />
+                          <rect
+                            x="14"
+                            y="33"
+                            width="32"
+                            height="12"
+                            rx="3"
+                            fill="#4A3222"
+                          />
+                          <rect
+                            x="25"
+                            y="43"
+                            width="10"
+                            height="12"
+                            rx="2"
+                            fill="#8C9197"
+                          />
+                        </svg>
+                      )}
                       <img
                         src={primaryColor.frontImage}
                         alt={item.name}
@@ -142,8 +175,8 @@ export function ClothingRack({
               })}
             </div>
 
-            {/* Mobile Step Controls */}
-            <div className="rack-mobile-nav">
+            {/* Step Controls (mobile + scrollable desktop rack) */}
+            <div className={`rack-mobile-nav ${items.length > 9 ? 'is-desktop-visible' : ''}`}>
               <button
                 type="button"
                 className="circle-arrow-btn"

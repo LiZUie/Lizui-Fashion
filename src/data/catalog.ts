@@ -1,4 +1,11 @@
-export type CategoryId = 'tops' | 'bottoms' | 'footwear' | 'bags' | 'socks';
+export type CategoryId =
+  | 'tops'
+  | 'outerwear'
+  | 'bottoms'
+  | 'footwear'
+  | 'bags'
+  | 'caps'
+  | 'socks';
 
 export interface Colorway {
   id: string;
@@ -24,15 +31,18 @@ export interface FashionItem {
   sizes: string[];
   rackScale: number;
   rackTopOffset: number;
+  needsRailHook?: boolean;
   colorways: Colorway[];
 }
 
 export const CATEGORIES: { id: 'all' | CategoryId; label: string }[] = [
   { id: 'all', label: 'ALL PIECES' },
   { id: 'tops', label: 'TOPS' },
+  { id: 'outerwear', label: 'OUTERWEAR' },
   { id: 'bottoms', label: 'PANTS' },
   { id: 'footwear', label: 'SHOES' },
   { id: 'bags', label: 'BAGS' },
+  { id: 'caps', label: 'CAPS' },
   { id: 'socks', label: 'SOCKS' },
 ];
 
@@ -68,6 +78,264 @@ export const CATALOG: FashionItem[] = [
     ],
   },
   {
+    id: 'acid-lightning-hoodie',
+    slug: 'acid-lightning-zip-hoodie',
+    name: 'LIZUI ACID LIGHTNING ZIP HOODIE',
+    shortName: 'Acid Lightning Zip Hoodie',
+    category: 'outerwear',
+    categoryLabel: 'OUTERWEAR',
+    price: 210,
+    edition: 'ARCHIVE 02',
+    description:
+      'Heavyweight French terry full-zip hoodie washed in deep navy with neon acid-lime lightning artwork, barbed wire motif, sleeve chain prints, and full-back scissor graphic.',
+    specs: [
+      '480GSM loopback cotton French terry',
+      'Two-way antique silver metal front zipper',
+      'Multi-layer puff and screen print artwork',
+      'Double-lined structured hood',
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    rackScale: 1.02,
+    rackTopOffset: -2,
+    needsRailHook: true,
+    colorways: [
+      {
+        id: 'navy-acid',
+        name: 'NAVY / ACID LIME',
+        swatchHex: '#253D63',
+        frontImage: '/images/hoodie-navy-acid-front.png',
+        backImage: '/images/hoodie-navy-acid-back.png',
+      },
+    ],
+  },
+  {
+    id: 'rose-zip-hoodie',
+    slug: 'crimson-rose-zip-hoodie',
+    name: 'LIZUI ROSE ARCHIVE ZIP HOODIE',
+    shortName: 'Rose Archive Zip Hoodie',
+    category: 'outerwear',
+    categoryLabel: 'OUTERWEAR',
+    price: 205,
+    edition: 'ARCHIVE 03',
+    description:
+      'Boxy drop-shoulder zip hoodie featuring embroidered hood script, chain-ring and star sleeve prints, and full-back botanical frame graphics across front and rear panels.',
+    specs: [
+      '460GSM brushed heavyweight fleece',
+      'Custom metallic zipper pull and corded drawstrings',
+      'Front chest and full-back archival prints',
+      'Pre-shrunk garment dye finish',
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    rackScale: 1.02,
+    rackTopOffset: -2,
+    needsRailHook: true,
+    colorways: [
+      {
+        id: 'pitch-rose',
+        name: 'PITCH BLACK',
+        swatchHex: '#19191B',
+        frontImage: '/images/hoodie-black-rose-front.png',
+        backImage: '/images/hoodie-black-rose-back.png',
+      },
+      {
+        id: 'heather-love',
+        name: 'HEATHER GREY',
+        swatchHex: '#A7AAB0',
+        frontImage: '/images/hoodie-grey-love-front.png',
+        backImage: '/images/hoodie-grey-love-back.png',
+      },
+    ],
+  },
+  {
+    id: 'sherpa-fleece-jacket',
+    slug: 'sherpa-love-fleece-jacket',
+    name: 'LIZUI BOTANICAL SHERPA FLEECE',
+    shortName: 'Botanical Sherpa Fleece',
+    category: 'outerwear',
+    categoryLabel: 'OUTERWEAR',
+    price: 255,
+    edition: 'ARCHIVE 04',
+    description:
+      'High-pile thermal fleece zip jacket featuring contrast ripstop chest utility pocket, sleeve botanical appliques, and full-back embroidered rose artwork.',
+    specs: [
+      '520GSM high-pile recycled sherpa fleece',
+      'Nylon ripstop chest pocket with zip closure',
+      'Full mesh breathable interior lining',
+      'Bound elastic cuffs and waist hem',
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    rackScale: 1.04,
+    rackTopOffset: -2,
+    needsRailHook: true,
+    colorways: [
+      {
+        id: 'black-love',
+        name: 'ONYX LOVE',
+        swatchHex: '#1D1D1F',
+        frontImage: '/images/fleece-black-love-front.png',
+        backImage: '/images/fleece-black-love-back.png',
+      },
+      {
+        id: 'royal-life',
+        name: 'ROYAL LIFE',
+        swatchHex: '#28458C',
+        frontImage: '/images/fleece-blue-life-front.png',
+        backImage: '/images/fleece-blue-life-back.png',
+      },
+    ],
+  },
+  {
+    id: 'mountain-work-shirt',
+    slug: 'mountain-crest-work-shirt',
+    name: 'LIZUI MOUNTAIN CREST WORK SHIRT',
+    shortName: 'Mountain Work Shirt',
+    category: 'tops',
+    categoryLabel: 'TOPS',
+    price: 175,
+    edition: 'ARCHIVE 05',
+    description:
+      'Structured cotton-twill utility overshirt engineered in two graphic editions: a wrap-around monochrome alpine print and a stitched botanical pocket edition.',
+    specs: [
+      '310GSM brushed cotton workwear twill',
+      'All-over discharge or floral chest embroidery',
+      'Matte tonal horn buttons',
+      'Cropped boxy workwear silhouette',
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    rackScale: 1.02,
+    rackTopOffset: -2,
+    needsRailHook: true,
+    colorways: [
+      {
+        id: 'alpine-mono',
+        name: 'ALPINE MONO',
+        swatchHex: '#2B2C2E',
+        frontImage: '/images/work-shirt-mountain.png',
+      },
+      {
+        id: 'botanical-black',
+        name: 'BOTANICAL BLACK',
+        swatchHex: '#18181A',
+        frontImage: '/images/work-shirt-botanical.png',
+      },
+    ],
+  },
+  {
+    id: 'rose-work-overshirt',
+    slug: 'rose-twill-work-overshirt',
+    name: 'LIZUI TWILL STUDIO OVERSHIRT',
+    shortName: 'Twill Studio Overshirt',
+    category: 'tops',
+    categoryLabel: 'TOPS',
+    price: 180,
+    edition: 'ARCHIVE 06',
+    description:
+      'Tailored utility overshirt cut from dense Japanese twill across three archive finishes: indigo rose, slate script, and all-over abstract leopard.',
+    specs: [
+      '300GSM enzyme-washed cotton twill',
+      'Twin buttoned flap chest pockets',
+      'Chain-stitch sleeve and chest detailing',
+      'Straight hem with side vents',
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    rackScale: 1,
+    rackTopOffset: -2,
+    needsRailHook: true,
+    colorways: [
+      {
+        id: 'indigo-rose',
+        name: 'INDIGO ROSE',
+        swatchHex: '#2F4668',
+        frontImage: '/images/work-shirt-navy-rose.png',
+      },
+      {
+        id: 'slate-script',
+        name: 'SLATE SCRIPT',
+        swatchHex: '#353B48',
+        frontImage: '/images/work-shirt-slate-floral.png',
+      },
+      {
+        id: 'leopard-ochre',
+        name: 'LEOPARD OCHRE',
+        swatchHex: '#B9A64C',
+        frontImage: '/images/work-shirt-leopard.png',
+      },
+    ],
+  },
+  {
+    id: 'resort-scissors-shirt',
+    slug: 'scissors-camp-resort-shirt',
+    name: 'LIZUI SCISSORS CAMP RESORT SHIRT',
+    shortName: 'Scissors Resort Shirt',
+    category: 'tops',
+    categoryLabel: 'TOPS',
+    price: 145,
+    edition: 'ARCHIVE 07',
+    description:
+      'Open camp-collar short-sleeve shirt printed front and back with monochrome scissor-and-poppy collage artwork on fluid drape rayon.',
+    specs: [
+      '185GSM high-twist viscose rayon',
+      'Notched Cuban camp collar',
+      'Continuous front and back halftone print',
+      'Relaxed summer boxy fit',
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    rackScale: 0.98,
+    rackTopOffset: -2,
+    needsRailHook: true,
+    colorways: [
+      {
+        id: 'noir-collage',
+        name: 'NOIR COLLAGE',
+        swatchHex: '#151517',
+        frontImage: '/images/shirt-resort-scissors-front.png',
+        backImage: '/images/shirt-resort-scissors-back.png',
+      },
+    ],
+  },
+  {
+    id: 'graphic-heavy-tee',
+    slug: 'archive-heavyweight-graphic-tee',
+    name: 'LIZUI ARCHIVE HEAVYWEIGHT TEE',
+    shortName: 'Archive Graphic Tee',
+    category: 'tops',
+    categoryLabel: 'TOPS',
+    price: 78,
+    edition: 'ARCHIVE 08',
+    description:
+      'Drop-shoulder 300GSM jersey tee rotating between three signature studio screen prints: Charcoal Halo Rose, Cobalt Vinyl Fist, and Chalk Brick Runner.',
+    specs: [
+      '300GSM ring-spun carded cotton jersey',
+      'High-build plastisol and water-based inks',
+      'Thick 1.2-inch ribbed mock-neck collar',
+      'Oversized boxy streetwear cut',
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    rackScale: 0.96,
+    rackTopOffset: -2,
+    needsRailHook: true,
+    colorways: [
+      {
+        id: 'charcoal-rose',
+        name: 'CHARCOAL ROSE',
+        swatchHex: '#333436',
+        frontImage: '/images/tee-charcoal-rose.png',
+      },
+      {
+        id: 'cobalt-vinyl',
+        name: 'COBALT VINYL',
+        swatchHex: '#435896',
+        frontImage: '/images/tee-cobalt-vinyl.png',
+      },
+      {
+        id: 'chalk-brick',
+        name: 'CHALK BRICK',
+        swatchHex: '#EAEAE6',
+        frontImage: '/images/tee-white-brick.png',
+      },
+    ],
+  },
+  {
     id: 'distressed-tank',
     slug: 'distressed-painted-logo-tank',
     name: 'LIZUI DISTRESSED LOGO TANK TOP',
@@ -75,7 +343,7 @@ export const CATALOG: FashionItem[] = [
     category: 'tops',
     categoryLabel: 'TOPS',
     price: 85,
-    edition: 'ARCHIVE 02',
+    edition: 'ARCHIVE 09',
     description:
       'Sleeveless heavyweight jersey tank finished with enzyme garment wash, raw micro-distressing at the collar and hem, paint speckles, and stencil chest branding.',
     specs: [
@@ -107,10 +375,10 @@ export const CATALOG: FashionItem[] = [
     slug: 'studio-varsity-jacket-black',
     name: 'LIZUI STUDIO VARSITY JACKET',
     shortName: 'Studio Varsity Jacket',
-    category: 'tops',
-    categoryLabel: 'TOPS',
+    category: 'outerwear',
+    categoryLabel: 'OUTERWEAR',
     price: 340,
-    edition: 'ARCHIVE 03',
+    edition: 'ARCHIVE 10',
     description:
       'Heavy Melton wool torso paired with grained cream sleeves, striped rib-knit trim, tonal snap buttons, and raised chenille chest lettering.',
     specs: [
@@ -139,7 +407,7 @@ export const CATALOG: FashionItem[] = [
     category: 'tops',
     categoryLabel: 'TOPS',
     price: 120,
-    edition: 'ARCHIVE 04',
+    edition: 'ARCHIVE 11',
     description:
       'Oversized breathable micro-mesh pitch jersey in acid-lime and forest-green colorblocking with contrast V-neck rib and athletic chest crest.',
     specs: [
@@ -175,7 +443,7 @@ export const CATALOG: FashionItem[] = [
     category: 'bottoms',
     categoryLabel: 'PANTS',
     price: 195,
-    edition: 'ARCHIVE 05',
+    edition: 'ARCHIVE 12',
     description:
       'Wide-leg utility cargo trousers crafted from stone-washed charcoal duck canvas with articulated double-knee paneling, bellows pockets, and matte metal rivets.',
     specs: [
@@ -211,7 +479,7 @@ export const CATALOG: FashionItem[] = [
     category: 'bags',
     categoryLabel: 'BAGS',
     price: 155,
-    edition: 'ARCHIVE 06',
+    edition: 'ARCHIVE 13',
     description:
       'Structured waxed-canvas and ballistic nylon messenger crossbody bag equipped with twin matte-silver carabiner clips, side bottle sleeves, and tonal woven branding.',
     specs: [
@@ -247,7 +515,7 @@ export const CATALOG: FashionItem[] = [
     category: 'footwear',
     categoryLabel: 'SHOES',
     price: 260,
-    edition: 'ARCHIVE 07',
+    edition: 'ARCHIVE 14',
     description:
       'Multi-paneled technical trail runner combining ballistic mesh, matte synthetic overlays, quick-pull acid-lime cord toggles, and high-traction lugged outsoles.',
     specs: [
@@ -276,6 +544,44 @@ export const CATALOG: FashionItem[] = [
     ],
   },
   {
+    id: 'camp-cap-collection',
+    slug: 'five-panel-camp-cap',
+    name: 'LIZUI 5-PANEL ARCHIVE CAMP CAP',
+    shortName: '5-Panel Camp Cap',
+    category: 'caps',
+    categoryLabel: 'CAPS',
+    price: 58,
+    edition: 'ARCHIVE 15',
+    description:
+      'Structured brushed-cotton 5-panel camp cap available in Indigo Scissors and Pitch Carnation embroidery, complete with webbing strap closure and metal eyelets.',
+    specs: [
+      '100% brushed cotton chino twill',
+      'Direct front and side-panel embroidery',
+      'Adjustable nylon webbing strap and clasp',
+      'Flat-bill structured 5-panel crown',
+    ],
+    sizes: ['ONE SIZE'],
+    rackScale: 0.88,
+    rackTopOffset: -4,
+    needsRailHook: true,
+    colorways: [
+      {
+        id: 'indigo-scissors',
+        name: 'INDIGO SCISSORS',
+        swatchHex: '#2E437A',
+        frontImage: '/images/cap-navy-scissors-front.png',
+        backImage: '/images/cap-navy-scissors-side.png',
+      },
+      {
+        id: 'pitch-carnation',
+        name: 'PITCH CARNATION',
+        swatchHex: '#1C1D1F',
+        frontImage: '/images/cap-black-rose-front.png',
+        backImage: '/images/cap-black-rose-side.png',
+      },
+    ],
+  },
+  {
     id: 'ribbed-crew-socks',
     slug: 'ribbed-jacquard-crew-socks',
     name: 'LIZUI RIBBED JACQUARD SOCKS',
@@ -283,7 +589,7 @@ export const CATALOG: FashionItem[] = [
     category: 'socks',
     categoryLabel: 'SOCKS',
     price: 28,
-    edition: 'ARCHIVE 08',
+    edition: 'ARCHIVE 16',
     description:
       'Heavy-gauge combed cotton athletic crew socks knitted with acid-lime cuff stripes, integrated LIZUI jacquard wordmark, and cushioned terry footbed.',
     specs: [

@@ -336,6 +336,18 @@ textarea:focus-visible {
   min-height: 290px;
 }
 
+.rack-items-track.is-scrollable {
+  justify-content: flex-start;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 6px 48px 12px;
+  scrollbar-width: none;
+}
+
+.rack-items-track.is-scrollable::-webkit-scrollbar {
+  display: none;
+}
+
 .rack-item-btn {
   background: transparent;
   border: 0;
@@ -361,9 +373,21 @@ textarea:focus-visible {
 }
 
 .rack-item-img-wrap {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 821 / 1100;
+}
+
+.rack-clip-hook {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24%;
+  height: auto;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .rack-item-img {
@@ -384,6 +408,10 @@ textarea:focus-visible {
   justify-content: center;
   gap: 16px;
   margin-top: 4px;
+}
+
+.rack-mobile-nav.is-desktop-visible {
+  display: flex;
 }
 
 .rack-mobile-counter {
