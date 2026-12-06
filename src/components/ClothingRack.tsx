@@ -1,11 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CATEGORIES, type CategoryId, type FashionItem } from '../data/catalog';
 import { useWebHaptics } from '../hooks/useWebHaptics';
 import {
-  DURATION_ENTER,
-  DURATION_EXIT,
-  EASE_EXIT,
   EASE_OUT,
   SPRING_HOVER,
   SPRING_PILL,
@@ -23,6 +20,13 @@ interface ClothingRackProps {
   onOpenDetail: (item: FashionItem) => void;
 }
 
+const RACK_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 28,
+  mass: 0.85,
+};
+
 export function ClothingRack({
   items,
   activeCategory,
@@ -34,24 +38,26 @@ export function ClothingRack({
   onOpenDetail,
 }: ClothingRackProps) {
   const railTrackRef = useRef<HTMLDivElement>(null);
+  const [pointerTilt, setPointerTilt] = useState(0);
   const { triggerHaptic } = useWebHaptics();
   const safeIndex = items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
   const activeItem = items[safeIndex] ?? null;
 
-  useEffect(() => {
+  const scrollToItem = (idx: number) => {
     const track = railTrackRef.current;
     if (!track) return;
-    const activeEl = track.querySelector<HTMLElement>(`[data-rack-idx="${safeIndex}"]`);
-    if (activeEl && (window.innerWidth < 768 || items.length > 8)) {
-      activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    const targetEl = track.querySelector<HTMLElement>(`[data-rack-idx="${idx}"]`);
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
-  }, [safeIndex, items.length]);
+  };
 
   const stepIndex = (delta: number) => {
     if (items.length === 0) return;
     triggerHaptic('light');
     const next = (safeIndex + delta + items.length) % items.length;
     onHoverIndex(next);
+    scrollToItem(next);
   };
 
   return (
@@ -78,6 +84,7 @@ export function ClothingRack({
               className={`rack-filter-pill ${isSelected ? 'is-active' : ''}`}
               onClick={() => {
                 triggerHaptic('light');
+                setPointerTilt(0);
                 onSelectCategory(cat.id);
               }}
             >
@@ -121,10 +128,11 @@ export function ClothingRack({
               <span className="rack-rail__bracket rack-rail__bracket--right" />
             </div>
 
-            {/* Hanging Garments Row */}
+            {/* Hanging Garments Row (true 3D perspective driven via Motion) */}
             <div
               ref={railTrackRef}
               className={`rack-items-track ${items.length > 9 ? 'is-scrollable' : ''}`}
+              onMouseLeave={() => setPointerTilt(0)}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowRight') {
                   e.preventDefault();
@@ -137,30 +145,62 @@ export function ClothingRack({
             >
               {items.map((item, idx) => {
                 const isActive = idx === safeIndex;
+                const diff = idx - safeIndex;
                 const primaryColor = item.colorways[0];
+
+                // Fan neighbors open in 3D around the hovered garment
+                const restRotateY = diff < 0 ? 62 : diff > 0 ? -62 : pointerTilt * 0.9;
+                const restRotateZ = isActive ? pointerTilt * 0.25 : 0;
+                const pushX = diff < 0 ? -24 : diff > 0 ? 24 : 0;
+                const targetScale = isActive
+                  ? item.rackScale * 1.14
+                  : item.rackScale * 0.88;
+                const zOrder = isActive ? 30 : Math.max(2, 20 - Math.abs(diff));
+
                 return (
                   <motion.button
                     key={item.id}
                     type="button"
                     data-rack-idx={idx}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    whileTap={{ scale: 0.96 }}
+                    initial={{ opacity: 0, y: 8, rotateY: restRotateY, scale: targetScale }}
+                    animate={{
+                      opacity: 1,
+                      y: isActive ? -2 : 0,
+                      x: pushX,
+                      rotateY: restRotateY,
+                      rotateZ: restRotateZ,
+                      scale: targetScale,
+                    }}
+                    whileTap={{ scale: item.rackScale * 1.05 }}
                     transition={{
-                      opacity: { duration: DURATION_ENTER, ease: EASE_OUT, delay: staggerDelay(idx) },
-                      y: { duration: DURATION_ENTER, ease: EASE_OUT, delay: staggerDelay(idx) },
-                      scale: SPRING_HOVER,
+                      ...RACK_SPRING,
+                      opacity: { duration: 0.2, ease: EASE_OUT, delay: staggerDelay(idx) },
                     }}
                     className={`rack-item-btn ${isActive ? 'is-active' : ''}`}
-                    onMouseEnter={() => onHoverIndex(idx)}
-                    onFocus={() => onHoverIndex(idx)}
+                    onMouseEnter={() => {
+                      if (idx !== safeIndex) {
+                        setPointerTilt(0);
+                        onHoverIndex(idx);
+                      }
+                    }}
+                    onMouseMove={(e) => {
+                      if (!isActive) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const relX = (e.clientX - rect.left) / rect.width - 0.5;
+                      setPointerTilt(Math.max(-8, Math.min(8, relX * 16)));
+                    }}
+                    onFocus={() => {
+                      setPointerTilt(0);
+                      onHoverIndex(idx);
+                    }}
                     onClick={() => {
                       triggerHaptic('medium');
                       onOpenPreview(item);
                     }}
                     aria-label={`Inspect ${item.name} (${item.categoryLabel})`}
                     style={{
-                      ['--item-scale' as string]: item.rackScale,
+                      zIndex: zOrder,
+                      transformPerspective: 1000,
                       ['--item-top' as string]: `${item.rackTopOffset}px`,
                     }}
                   >
@@ -249,20 +289,19 @@ export function ClothingRack({
 
           {/* Active Garment Caption & Availability CTA */}
           {activeItem && (
-            <div className="rack-caption">
-              <AnimatePresence mode="wait">
+            <div className={`rack-caption ${isBlurred ? 'is-hidden' : ''}`}>
+              <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
                   key={activeItem.id}
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0.35, y: 4 }}
                   animate={{
                     opacity: 1,
                     y: 0,
-                    transition: { duration: 0.18, ease: EASE_OUT },
+                    transition: { duration: 0.14, ease: EASE_OUT },
                   }}
                   exit={{
                     opacity: 0,
-                    y: -4,
-                    transition: { duration: DURATION_EXIT, ease: EASE_EXIT },
+                    transition: { duration: 0.06 },
                   }}
                   className="rack-caption__swap"
                 >

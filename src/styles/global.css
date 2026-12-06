@@ -346,14 +346,16 @@ textarea:focus-visible {
   align-items: flex-start;
   justify-content: center;
   padding: 6px 28px 10px;
-  min-height: 290px;
+  min-height: 300px;
+  perspective: 1200px;
+  transform-style: preserve-3d;
 }
 
 .rack-items-track.is-scrollable {
   justify-content: flex-start;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  padding: 6px 48px 12px;
+  padding: 6px 56px 12px;
   scrollbar-width: none;
 }
 
@@ -365,24 +367,14 @@ textarea:focus-visible {
   background: transparent;
   border: 0;
   padding: 0;
-  margin: 0 -18px;
-  width: clamp(118px, 12.5vw, 178px);
+  margin: 0 -22px;
+  width: clamp(124px, 13vw, 184px);
   flex: 0 0 auto;
   position: relative;
-  z-index: 2;
   transform-origin: top center;
-  transform: perspective(900px) rotateY(-30deg) scale(calc(var(--item-scale, 1) * 0.94));
+  transform-style: preserve-3d;
   top: var(--item-top, 0px);
-  transition:
-    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.rack-item-btn:hover,
-.rack-item-btn:focus-visible,
-.rack-item-btn.is-active {
-  z-index: 15;
-  transform: perspective(900px) rotateY(0deg) scale(calc(var(--item-scale, 1) * 1.1));
+  will-change: transform;
 }
 
 .rack-item-img-wrap {
@@ -443,6 +435,19 @@ textarea:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  transition: opacity 140ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.rack-caption.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rack-caption__swap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .rack-caption__meta {
@@ -1733,15 +1738,10 @@ textarea:focus-visible {
   }
 
   .rack-item-btn {
-    margin: 0;
-    width: 64vw;
-    max-width: 240px;
+    margin: 0 -10px;
+    width: 60vw;
+    max-width: 230px;
     scroll-snap-align: center;
-    transform: perspective(900px) rotateY(0deg) scale(0.92);
-  }
-
-  .rack-item-btn.is-active {
-    transform: perspective(900px) rotateY(0deg) scale(1.02);
   }
 
   .rack-mobile-nav {
